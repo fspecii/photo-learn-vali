@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📷 Fotografie Interactivă</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #090e17;
+      --surface: #111827;
+      --card: #1a2235;
+      --card-hover: #1f2a40;
+      --border: #2a3650;
+      --accent: #3b82f6;
+      --accent2: #8b5cf6;
+      --accent3: #06b6d4;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --dim: #475569;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --orange: #f97316;
+      --red: #ef4444;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: linear-gradient(135deg, #0c1524 0%, #111827 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 28px 24px 24px;
+      text-align: center;
+    }
+    header h1 {
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--accent), var(--accent2), var(--accent3));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+    header p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 400;
+    }
+
+    /* ── MAIN GRID ── */
+    .app {
+      display: grid;
+      grid-template-columns: 1fr 420px;
+      gap: 20px;
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 20px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; }
+    }
+
+    /* ── PREVIEW PANEL ── */
+    .preview-panel {
+      position: sticky;
+      top: 20px;
+    }
+
+    .scene-frame {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+
+    .scene {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16/10;
+      overflow: hidden;
+      background: #0a1628;
+      cursor: crosshair;
+    }
+
+    /* sky layers */
+    .sky-top {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg,
+        #040d1a 0%,
+        #0a1e3d 20%,
+        #0f2952 35%,
+        #1a4a72 50%,
+        #2a6080 65%,
+        #3a7560 78%,
+        #4a7a50 88%,
+        #2a5030 100%
+      );
+    }
+
+    /* stars */
+    .stars {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+    .star {
+      position: absolute;
+      background: white;
+      border-radius: 50%;
+      animation: twinkle 3s ease-in-out infinite;
+    }
+
+    /* mountain */
+    .mountain {
+      position: absolute;
+      bottom: 22%;
+      left: -5%;
+      right: -5%;
+      height: 50%;
+    }
+    .mountain svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* trees - multiple depth layers */
+    .trees-bg {
+      position: absolute;
+      bottom: 18%;
+      left: 0; right: 0;
+      height: 35%;
+    }
+    .tree-shape {
+      position: absolute;
+      bottom: 0;
+      background: #1a3828;
+      border-radius: 50% 50% 4px 4px;
+      transform-origin: bottom center;
+    }
+
+    /* ground */
+    .ground {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 22%;
+      background: linear-gradient(180deg, #2a5030 0%, #1e3a22 40%, #152a18 100%);
+    }
+    .ground-fog {
+      position: absolute;
+      bottom: 18%;
+      left: 0; right: 0;
+      height: 8%;
+      background: linear-gradient(180deg, transparent, rgba(30,60,40,0.6));
+    }
+
+    /* subject (person) */
+    .subject {
+      position: absolute;
+      bottom: 20%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .subject-head {
+      width: 24px; height: 24px;
+      background: radial-gradient(circle at 40% 35%, #f5d5b0, #e0b890);
+      border-radius: 50%;
+      margin-bottom: 3px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    }
+    .subject-body {
+      width: 30px; height: 50px;
+      background: linear-gradient(135deg, #c8a030, #a08020);
+      border-radius: 6px 6px 3px 3px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    }
+
+    /* sun */
+    .sun {
+      position: absolute;
+      top: 5%;
+      right: 10%;
+      width: 60px; height: 60px;
+      background: radial-gradient(circle, #fffde0 0%, #ffe566 30%, #ffcc00 60%, transparent 75%);
+      border-radius: 50%;
+      box-shadow: 0 0 60px 20px rgba(255,220,50,0.3), 0 0 120px 40px rgba(255,200,0,0.1);
+      transition: all 0.4s;
+    }
+    .sun-rays {
+      position: absolute;
+      inset: -20px;
+      background: conic-gradient(from 0deg, transparent 0deg, rgba(255,240,100,0.08) 10deg, transparent 20deg);
+      border-radius: 50%;
+      animation: rotate 20s linear infinite;
+    }
+
+    /* depth blur layers */
+    .blur-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      transition: filter 0.5s ease;
+    }
+    .blur-bg {
+      background: linear-gradient(180deg, #040d1a 0%, #1a4a72 50%, #2a5030 100%);
+    }
+    .blur-trees-far {
+      background: #0a2818;
+    }
+    .blur-trees-mid {
+      background: #1a3828;
+    }
+
+    /* noise overlay */
+    .noise {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      background-size: 256px 256px;
+      mix-blend-mode: overlay;
+      pointer-events: none;
+      transition: opacity 0.3s;
+      z-index: 5;
+    }
+
+    /* vignette */
+    .vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 80% 80% at center, transparent 40%, rgba(0,0,0,0.7) 100%);
+      pointer-events: none;
+      z-index: 6;
+      transition: opacity 0.3s;
+    }
+
+    /* color grade */
+    .color-grade {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(20,40,80,0.15) 0%, transparent 50%, rgba(40,20,10,0.1) 100%);
+      mix-blend-mode: multiply;
+      pointer-events: none;
+      z-index: 4;
+      opacity: 0.5;
+      transition: opacity 0.3s;
+    }
+
+    /* info overlay */
+    .scene-info {
+      position: absolute;
+      bottom: 12px; left: 12px;
+      background: rgba(0,0,0,0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.72rem;
+      line-height: 1.9;
+      z-index: 20;
+      min-width: 170px;
+    }
+    .scene-info .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .scene-info .label { color: var(--muted); }
+    .scene-info .value { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    /* DOF focus plane indicator */
+    .dof-indicator {
+      position: absolute;
+      bottom: 12px; right: 12px;
+      background: rgba(0,0,0,0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 8px 12px;
+      z-index: 20;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+    .dof-bar {
+      width: 100px; height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin-top: 5px;
+      position: relative;
+      overflow: visible;
+    }
+    .dof-focus-zone {
+      position: absolute;
+      top: -3px;
+      height: 10px;
+      background: var(--accent);
+      border-radius: 3px;
+      transition: all 0.4s;
+      opacity: 0.8;
+    }
+
+    /* exposure meter */
+    .exp-meter {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-top: none;
+      padding: 14px 18px;
+    }
+    .exp-meter-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .exp-track {
+      height: 8px;
+      border-radius: 4px;
+      background: linear-gradient(to right, #1a1a4e, #2a2a8e, #4a4aae, #e6c200, #ff6b35, #cc2222);
+      position: relative;
+    }
+    .exp-needle {
+      position: absolute;
+      top: -5px;
+      width: 5px; height: 18px;
+      background: white;
+      border-radius: 2.5px;
+      transform: translateX(-50%);
+      box-shadow: 0 0 10px rgba(255,255,255,0.9), 0 0 20px rgba(255,255,255,0.4);
+      transition: left 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .exp-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.6rem;
+      color: var(--dim);
+      margin-top: 4px;
+      padding: 0 2px;
+    }
+
+    /* ── CONTROLS ── */
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .ctrl-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px 16px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .ctrl-card:hover {
+      border-color: var(--accent);
+      box-shadow: 0 0 20px rgba(59,130,246,0.08);
+    }
+
+    .ctrl-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .ctrl-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+    }
+    .ctrl-value {
+      font-size: 1.3rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* slider */
+    .slider-wrap { position: relative; }
+    .slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 7px;
+      border-radius: 4px;
+      background: var(--border);
+      outline: none;
+      cursor: pointer;
+      position: relative;
+    }
+    .slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      cursor: pointer;
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.2), 0 4px 12px rgba(59,130,246,0.4);
+      transition: box-shadow 0.2s, transform 0.15s;
+    }
+    .slider::-webkit-slider-thumb:hover {
+      box-shadow: 0 0 0 6px rgba(59,130,246,0.2), 0 4px 16px rgba(59,130,246,0.5);
+      transform: scale(1.15);
+    }
+    .slider::-moz-range-thumb {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      cursor: pointer;
+      border: none;
+      box-shadow: 0 4px 12px rgba(59,130,246,0.4);
+    }
+
+    /* tick labels under slider */
+    .tick-row {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 5px;
+      font-size: 0.6rem;
+      color: var(--dim);
+    }
+
+    /* description */
+    .ctrl-desc {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 10px;
+      line-height: 1.5;
+      min-height: 36px;
+    }
+
+    /* indicator rows */
+    .ind-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .ind-label {
+      font-size: 0.68rem;
+      color: var(--dim);
+      width: 38px;
+      flex-shrink: 0;
+    }
+    .ind-items {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+    .ind-dot {
+      border-radius: 50%;
+      transition: all 0.35s;
+    }
+
+    /* BOKEH circles */
+    .bokeh-c {
+      border-radius: 50%;
+      background: rgba(255, 210, 80, 0.5);
+      border: 1px solid rgba(255, 210, 80, 0.25);
+      transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* crop badges */
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      margin: 2px;
+    }
+    .badge-green { background: rgba(34,197,94,0.15); color: #22c55e; border: 1px solid rgba(34,197,94,0.3); }
+    .badge-yellow { background: rgba(234,179,8,0.15); color: #eab308; border: 1px solid rgba(234,179,8,0.3); }
+    .badge-orange { background: rgba(249,115,22,0.15); color: #f97316; border: 1px solid rgba(249,115,22,0.3); }
+    .badge-red { background: rgba(239,68,68,0.15); color: #ef4444; border: 1px solid rgba(239,68,68,0.3); }
+    .badge-blue { background: rgba(59,130,246,0.15); color: #3b82f6; border: 1px solid rgba(59,130,246,0.3); }
+
+    /* tip box */
+    .tip-box {
+      background: rgba(59,130,246,0.06);
+      border: 1px solid rgba(59,130,246,0.2);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .tip-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .tip-text {
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    /* ── ANIMATIONS ── */
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.3; }
+      50% { opacity: 1; }
+    }
+    @keyframes rotate {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>📷 Fotografie Interactivă</h1>
+  <p>Mută slidere și vezi cum se schimbă poza în timp real</p>
+</header>
+
+<div class="app">
+
+  <!-- ── LEFT: PREVIEW ── -->
+  <div class="preview-panel">
+    <div class="scene-frame">
+      <div class="scene" id="scene">
+
+        <!-- depth blur layers (behind everything) -->
+        <div class="blur-layer blur-bg" id="layerBg"></div>
+
+        <!-- sky -->
+        <div class="sky-top"></div>
+
+        <!-- stars -->
+        <div class="stars" id="starsEl"></div>
+
+        <!-- mountain SVG -->
+        <div class="mountain">
+          <svg viewBox="0 0 1200 300" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="0,300 200,80 350,180 500,40 650,160 800,20 950,140 1100,60 1200,120 1200,300" fill="#2a3f55" opacity="0.7"/>
+            <polygon points="0,300 150,140 300,220 450,100 600,200 750,80 900,190 1050,90 1200,160 1200,300" fill="#1e3040" opacity="0.8"/>
+            <polygon points="0,300 250,180 400,240 550,160 700,220 850,140 1000,200 1200,170 1200,300" fill="#0f1e2e" opacity="0.9"/>
+          </svg>
+        </div>
+
+        <!-- trees far layer (blurred) -->
+        <div class="blur-layer blur-trees-far" id="treesFar">
+          <div class="trees-bg">
+            <div class="tree-shape" style="left:5%;width:20px;height:50px;opacity:0.6"></div>
+            <div class="tree-shape" style="left:12%;width:28px;height:70px;opacity:0.5"></div>
+            <div class="tree-shape" style="left:20%;width:16px;height:40px;opacity:0.7"></div>
+            <div class="tree-shape" style="left:30%;width:22px;height:55px;opacity:0.55"></div>
+            <div class="tree-shape" style="left:45%;width:18px;height:45px;opacity:0.65"></div>
+            <div class="tree-shape" style="left:58%;width:25px;height:65px;opacity:0.5"></div>
+            <div class="tree-shape" style="left:70%;width:20px;height:50px;opacity:0.6"></div>
+            <div class="tree-shape" style="left:82%;width:30px;height:75px;opacity:0.45"></div>
+            <div class="tree-shape" style="left:92%;width:18px;height:42px;opacity:0.7"></div>
+          </div>
+        </div>
+
+        <!-- trees mid layer -->
+        <div class="blur-layer blur-trees-mid" id="treesMid">
+          <div class="trees-bg">
+            <div class="tree-shape" style="left:8%;width:30px;height:90px;background:#1e3d28;"></div>
+            <div class="tree-shape" style="left:25%;width:22px;height:70px;background:#2a4a35;"></div>
+            <div class="tree-shape" style="left:40%;width:35px;height:110px;background:#1e3d28;"></div>
+            <div class="tree-shape" style="left:60%;width:28px;height:85px;background:#2a4a35;"></div>
+            <div class="tree-shape" style="left:78%;width:32px;height:95px;background:#1e3d28;"></div>
+          </div>
+        </div>
+
+        <!-- ground -->
+        <div class="ground"></div>
+        <div class="ground-fog"></div>
+
+        <!-- sun -->
+        <div class="sun" id="sunEl">
+          <div class="sun-rays"></div>
+        </div>
+
+        <!-- subject -->
+        <div class="subject" id="subjectEl">
+          <div class="subject-head"></div>
+          <div class="subject-body"></div>
+        </div>
+
+        <!-- overlays -->
+        <div class="color-grade" id="colorGradeEl"></div>
+        <div class="noise" id="noiseEl"></div>
+        <div class="vignette" id="vignetteEl"></div>
+
+        <!-- scene info -->
+        <div class="scene-info">
+          <div class="row"><span class="label">FOV</span><span class="value" id="fovEl">60°</span></div>
+          <div class="row"><span class="label">Focală</span><span class="value" id="eflEl">50mm</span></div>
+          <div class="row"><span class="label">Timp</span><span class="value" id="shutterEl">1/125s</span></div>
+          <div class="row"><span class="label">EV</span><span class="value" id="evEl">0</span></div>
+        </div>
+
+        <!-- DOF indicator -->
+        <div class="dof-indicator">
+          <span>Adâncime câmp (DOF)</span>
+          <div class="dof-bar">
+            <div class="dof-focus-zone" id="dofZone" style="left:40%;width:20%;"></div>
+          </div>
+        </div>
+
+      </div><!-- .scene -->
+
+      <!-- exposure meter -->
+      <div class="exp-meter">
+        <div class="exp-meter-label">
+          <span>⬛ Sub-expus</span>
+          <span>Expunere</span>
+          <span>Supra-expus ⬛</span>
+        </div>
+        <div class="exp-track">
+          <div class="exp-needle" id="expNeedle" style="left:50%"></div>
+        </div>
+        <div class="exp-ticks">
+          <span>-3</span><span>-2</span><span>-1</span><span>0</span><span>+1</span><span>+2</span><span>+3</span>
+        </div>
+      </div>
+    </div><!-- .scene-frame -->
+  </div><!-- .preview-panel -->
+
+
+  <!-- ── RIGHT: CONTROLS ── -->
+  <div class="controls">
+
+    <!-- ISO -->
+    <div class="ctrl-card">
+      <div class="ctrl-header">
+        <span class="ctrl-label">📈 ISO</span>
+        <span class="ctrl-value" id="isoVal">100</span>
+      </div>
+      <div class="slider-wrap">
+        <input class="slider" type="range" id="isoSlider" min="100" max="25600" step="100" value="100">
+        <div class="tick-row"><span>100</span><span>400</span><span>1,600</span><span>6,400</span><span>25,600</span></div>
+      </div>
+      <div class="ctrl-desc" id="isoDesc">Zgomot minim — calitate maximă a imaginii. Ideal pentru fotografierea în lumină naturală bună, peisaje, arhitectură.</div>
+      <div class="ind-row">
+        <span class="ind-label">Zgomot</span>
+        <div class="ind-items">
+          <div class="ind-dot" id="n1" style="width:6px;height:6px;opacity:0.2"></div>
+          <div class="ind-dot" id="n2" style="width:7px;height:7px;opacity:0.2"></div>
+          <div class="ind-dot" id="n3" style="width:8px;height:8px;opacity:0.2"></div>
+          <div class="ind-dot" id="n4" style="width:9px;height:9px;opacity:0.2"></div>
+          <div class="ind-dot" id="n5" style="width:10px;height:10px;opacity:0.2"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- APERTURE -->
+    <div class="ctrl-card">
+      <div class="ctrl-header">
+        <span class="ctrl-label">🔘 Apertură</span>
+        <span class="ctrl-value" id="apVal">f/2.8</span>
+      </div>
+      <div class="slider-wrap">
+        <input class="slider" type="range" id="apSlider" min="1.4" max="22" step="0.1" value="2.8">
+        <div class="tick-row"><span>f/1.4</span><span>f/2.8</span><span>f/5.6</span><span>f/11</span><span>f/22</span></div>
+      </div>
+      <div class="ctrl-desc" id="apDesc">Diafragma deschisă la f/2.8 permite multă lumină și creează un fundal frumos blur (bokeh). Ideal pentru portrete.</div>
+      <div class="ind-row">
+        <span class="ind-label">Bokeh</span>
+        <div class="ind-items" id="bokehRow">
+          <div class="bokeh-c" id="bk1" style="width:4px;height:4px;opacity:0.7"></div>
+          <div class="bokeh-c" id="bk2" style="width:6px;height:6px;opacity:0.65"></div>
+          <div class="bokeh-c" id="bk3" style="width:8px;height:8px;opacity:0.6"></div>
+          <div class="bokeh-c" id="bk4" style="width:11px;height:11px;opacity:0.55"></div>
+          <div class="bokeh-c" id="bk5" style="width:15px;height:15px;opacity:0.5"></div>
+        </div>
+      </div>
+      <div class="ind-row">
+        <span class="ind-label">DOF</span>
+        <div class="ind-items">
+          <div style="font-size:0.65rem;color:var(--dim)">Strânsă</div>
+          <div style="flex:1;height:4px;background:var(--border);border-radius:2px;margin:0 6px;position:relative;">
+            <div id="dofBar" style="position:absolute;left:5%;right:5%;top:0;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;transition:all 0.4s;"></div>
+          </div>
+          <div style="font-size:0.65rem;color:var(--dim)">Deep</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOCAL -->
+    <div class="ctrl-card">
+      <div class="ctrl-header">
+        <span class="ctrl-label">🎯 Distanță Focală</span>
+        <span class="ctrl-value" id="focalVal">50mm</span>
+      </div>
+      <div class="slider-wrap">
+        <input class="slider" type="range" id="focalSlider" min="8" max="200" step="1" value="50">
+        <div class="tick-row"><span>8mm</span><span>35mm</span><span>50mm</span><span>85mm</span><span>200mm</span></div>
+      </div>
+      <div class="ctrl-desc" id="focalDesc">50mm este considerată "focală standard" — similară cu ce vede ochiul uman. Versatilă pentru majoritatea subiectelor.</div>
+      <div class="ind-row">
+        <span class="ind-label">FOV</span>
+        <div style="flex:1;height:4px;background:var(--border);border-radius:2px;margin-right:8px;position:relative;">
+          <div id="fovBar" style="position:absolute;left:50%;right:auto;width:50%;top:0;height:100%;background:var(--accent3);border-radius:2px;transition:all 0.3s;"></div>
+        </div>
+        <span style="font-size:0.7rem;color:var(--accent3);font-weight:700;min-width:32px;" id="fovDeg">60°</span>
+      </div>
+      <div class="ind-row">
+        <span class="ind-label">Zoom</span>
+        <div class="ind-items">
+          <div id="zoomLevel" style="font-size:0.7rem;color:var(--muted)">1.0x</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CROP -->
+    <div class="ctrl-card">
+      <div class="ctrl-header">
+        <span class="ctrl-label">📐 Crop Factor</span>
+        <span class="ctrl-value" id="cropVal">Full Frame</span>
+      </div>
+      <div class="slider-wrap">
+        <input class="slider" type="range" id="cropSlider" min="1" max="2.6" step="0.1" value="1">
+        <div class="tick-row"><span>1x FF</span><span>1.5x</span><span>2x M4/3</span><span>2.6x</span></div>
+      </div>
+      <div class="ctrl-desc" id="cropDesc">Full Frame (35mm) oferă cea mai bună calitate și cel mai redus depth-of-field natural.</div>
+      <div id="cropBadges" style="margin-top:8px;">
+        <span class="badge badge-green">Full Frame</span>
+      </div>
+    </div>
+
+    <!-- TIP -->
+    <div class="tip-box">
+      <div class="tip-title">💡 Sfat rapid</div>
+      <div class="tip-text" id="tipText">Triunghiul de expunere: ISO controlează sensibilitatea senzorului, apertura controlează lumina și profunzimea, iar timpul de expunere îngheață sau blur-ează mișcarea.</div>
+    </div>
+
+  </div><!-- .controls -->
+</div><!-- .app -->
+
+<script>
+(function() {
+  'use strict';
+
+  /* ── DOM refs ── */
+  var $ = function(id) { return document.getElementById(id); };
+  var $all = function(sel) { return document.querySelectorAll(sel); };
+
+  /* ── generate stars ── */
+  var starsEl = $('starsEl');
+  for (var i = 0; i < 40; i++) {
+    var s = document.createElement('div');
+    s.className = 'star';
+    var size = Math.random() * 2 + 1;
+    s.style.cssText = [
+      'position:absolute',
+      'width:' + size + 'px',
+      'height:' + size + 'px',
+      'top:' + (Math.random() * 40) + '%',
+      'left:' + (Math.random() * 100) + '%',
+      'opacity:' + (Math.random() * 0.5 + 0.2),
+      'animation-delay:' + (Math.random() * 3) + 's',
+      'animation-duration:' + (2 + Math.random() * 2) + 's'
+    ].join(';');
+    starsEl.appendChild(s);
+  }
+
+  /* ── descriptions ── */
+  var isoDescs = [
+    'Zgomot minim — calitate maximă a imaginii. Ideal pentru fotografierea în lumină naturală bună, peisaje, arhitectură.',
+    'Nivel excelent — potrivit pentru aproape orice situație. Poți mări la ISO 200 fără griji.',
+    'Calitate bună — puțin zgomot abia vizibil la nivel de pixel. Acceptabil pentru aproape orice utilizare.',
+    'Calitate OK — zgomot vizibil când mărești. Excelent pentru social media și prints mici.',
+    'Zgomot pronunțat — detaliile fine suferă. Folosește doar când nu ai alternativă.',
+    'Zgomot puternic — imaginea devine granulată. Poate fi folosit pentru documente sau arhivă.',
+    'Calitate compromisă — zgomot masiv. Folosește în situații disperate sau pentru efecte artistice.'
+  ];
+
+  var apDescs = [
+    'f/1.4 — Deschidere maximă! DOF extrem de subțire (doar nasul e în focus). Pentru portrete artistice în low light.',
+    'f/1.8 — Foarte deschis. DOF foarte mic, blur puternic. Excelent pentru portrete cu bokeh cremos.',
+    'f/2.8 — Deschidere mare. DOF mic, fundal blur frumos. Standard pentru portrete și event photography.',
+    'f/4 — Moderat deschis. Echilibru bun între blur și sharp. Bun pentru grupuri mici și detalii.',
+    'f/5.6 — Închidere medie. DOF mediu spre mare. Versatil pentru multe situații.',
+    'f/8 — Bun pentru tot. DOF mare, totul destul de sharp. Excelent pentru peisaje și arhitectură.',
+    'f/11 — Totul în focus. DOF maxim la acest format. Standard pentru peisaje și produse pe masă.',
+    'f/16 — Închidere puternică. Totul sharp dar începe difracția (pierdere de sharp la pixel-level).',
+    'f/22 — DIFRACȚIE! Senzorul difuzează lumina — pierzi sharp-ul. Evită la fotografierea normală.'
+  ];
+
+  var focalDescs = [
+    '8mm — Ultra-wide fish-eye. Captează 180°+ unghi. Pentru efecte dramatice, sport, interior.',
+    '14mm — Ultra-wide. Captează scene vaste. Peisaje extreme, arhitectură, astrophotography.',
+    '20mm — Wide puternic. 94° FOV. Străzi, sport interior, peisaje.',
+    '24mm — Wide clasic. 84° FOV. Reportaj, străzi, peisaje. Distorsiune minimă.',
+    '35mm — Wide moderat. 63° FOV. Versatil — reportaj, străzi, grupuri. Aproape natural.',
+    '50mm — STANDARD. 46° FOV. Focala "umană". Portrete, străzi, totul arată natural.',
+    '85mm — Tele scurt. 28° FOV. Portrete clasice — fetele arată flat, bokeh natural.',
+    '105mm — Tele mediu. 23° FOV. Portrete, detalii, produse. Compresie evidentă.',
+    '135mm — Tele mediu spre lung. 18° FOV. Portrete excelent, sport, stage.',
+    '200mm — Tele lung. 12° FOV. Wildlife, sport, evenimente. Tremur pronunțat (ai nevoie de trepied).'
+  ];
+
+  var cropDescs = [
+    { name: 'Full Frame', cls: 'badge-green', text: 'Sen full frame 36×24mm. Calitate maximă, shallow DOF natural, zgomot redus.' },
+    { name: 'APS-C (Nikon/Sony)', cls: 'badge-yellow', text: 'Crop 1.5× — senzor mai mic, FOV redus. Mărește telefoanele dar crește DOF-ul.' },
+    { name: 'APS-C (Canon)', cls: 'badge-yellow', text: 'Crop 1.6× — similar APS-C dar cu factor ușor mai mare.' },
+    { name: 'Micro 4/3', cls: 'badge-blue', text: 'Crop 2× — popular la video și mirrorless compacte. DOF și mai mare, zoom mare.' },
+    { name: '1" Sensor', cls: 'badge-red', text: 'Crop 2.6× — compacte și telefoane flagship. Zgomot ridicat în low light.' }
+  ];
+
+  var tips = [
+    'Triunghiul de expunere: ISO × Apertură × Timp = Expunere. Schimbă unul și compensează cu altul.',
+    'La portrete: f/1.4–f/2.8 pentru fundal blur, f/8–f/11 pentru totul sharp. 85mm–135mm e ideal.',
+    'La peisaje: f/8–f/11 pentru sharp maxim, ISO 100, trepied dacă timpul e lung.',
+    'ISO scade când lumina crește. În soare direct: ISO 100. În nori: ISO 400–800. Înăuntru: ISO 1600+.',
+    'Apertura controlează și calitatea imaginii — f/5.6–f/8 e "sweet spot"-ul cel mai sharp pentru majoritatea obiectivelor.',
+    'Focalele lungi (100mm+) comprimă perspectiva — fetele par mai înguste și mai plate.',
+    'Crop factor-ul "mărește" cu factorul de crop: un 50mm pe APS-C 1.5× dă FOV de 75mm.',
+    'Bokeh-ul depinde și de distanța față de subiect și fundal — mai aproape de subiect = blur mai evident.',
+    'La f/22+ difracția reduce sharpness-ul senzorului. f/11 e maximum util pentru cele mai multe aparate.',
+    'Expunerea corectă depinde de scenă: zăpada +2EV, apă întunecată -1EV, plajă +1EV.'
+  ];
+
+  /* ── helpers ── */
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function clamp(v, mn, mx) { return Math.max(mn, Math.min(mx, v)); }
+  function mapRange(v, inMin, inMax, outMin, outMax) {
+    return outMin + (outMax - outMin) * ((v - inMin) / (inMax - inMin));
+  }
+  function log2range(iso) { return clamp(Math.log2(iso / 100) / Math.log2(25600 / 100), 0, 1); }
+
+  /* ── main render ── */
+  function render() {
+    var iso    = parseFloat($('isoSlider').value);
+    var ap     = parseFloat($('apSlider').value);
+    var focal  = parseFloat($('focalSlider').value);
+    var crop   = parseFloat($('cropSlider').value);
+
+    var effFocal = focal * crop;
+    var fov      = 2 * Math.atan(36 / (2 * effFocal)) * 180 / Math.PI;
+    var ev       = clamp((10 - Math.log2(iso / 100) + Math.log2(ap / 2.8) - 5) / 5 * 3, -3, 3);
+    var shutter  = Math.round((100 / iso) * (ap / 2.8));
+
+    /* ── TEXT UPDATES ── */
+    $('isoVal').textContent    = Math.round(iso).toLocaleString();
+    $('apVal').textContent     = 'f/' + (ap < 10 ? ap.toFixed(1) : Math.round(ap));
+    $('focalVal').textContent  = Math.round(focal) + 'mm';
+    $('eflEl').textContent     = Math.round(effFocal) + 'mm';
+    $('fovEl').textContent     = Math.round(fov) + '°';
+    $('fovDeg').textContent    = Math.round(fov) + '°';
+    $('shutterEl').textContent = shutter >= 1 ? '1/' + shutter + 's' : (1 / shutter).toFixed(2) + 's';
+    $('evEl').textContent       = (ev >= 0 ? '+' : '') + ev.toFixed(1) + ' EV';
+
+    /* descriptions */
+    var isoIdx  = clamp(Math.floor(log2range(iso) * (isoDescs.length - 1)), 0, isoDescs.length - 1);
+    $('isoDesc').textContent   = isoDescs[isoIdx];
+
+    var apIdx   = clamp(Math.floor(mapRange(ap, 1.4, 22, 0, apDescs.length - 1)), 0, apDescs.length - 1);
+    $('apDesc').textContent    = apDescs[apIdx];
+
+    var focalIdx = clamp(Math.floor(mapRange(focal, 8, 200, 0, focalDescs.length - 1)), 0, focalDescs.length - 1);
+    $('focalDesc').textContent = focalDescs[focalIdx];
+
+    /* crop info */
+    var cropInfo;
+    if (crop <= 1.2)       cropInfo = cropDescs[0];
+    else if (crop <= 1.55) cropInfo = cropDescs[1];
+    else if (crop <= 1.7)  cropInfo = cropDescs[2];
+    else if (crop <= 2.3)  cropInfo = cropDescs[3];
+    else                   cropInfo = cropDescs[4];
+
+    $('cropVal').textContent  = cropInfo.name;
+    $('cropDesc').textContent = cropInfo.text;
+    $('cropBadges').innerHTML = '<span class="badge ' + cropInfo.cls + '">' + cropInfo.name + '</span>';
+
+    /* ── SCENE VISUALS ── */
+
+    /* blur based on aperture */
+    var blurAmt = clamp((11 - ap) / 4, 0, 4);
+    var blurFar = clamp(blurAmt * 1.8, 0, 12);
+    var blurMid = clamp(blurAmt * 0.9, 0, 6);
+
+    $('treesFar').style.filter = 'blur(' + blurFar.toFixed(1) + 'px)';
+    $('treesMid').style.filter = 'blur(' + blurMid.toFixed(1) + 'px)';
+
+    /* ISO noise overlay */
+    var noiseOp = clamp(log2range(iso) * 0.8, 0, 0.8);
+    $('noiseEl').style.opacity = noiseOp;
+
+    /* vignette — stronger at long focal */
+    var vigOp = clamp(0.35 + (focal / 200) * 0.35, 0.3, 0.75);
+    $('vignetteEl').style.opacity = vigOp;
+
+    /* sun glow — changes with exposure */
+    var sunOp = clamp(0.3 + (ev + 3) / 6 * 0.7, 0.2, 1);
+    var sunSz = clamp(60 + (ev + 3) / 6 * 40, 40, 100);
+    $('sunEl').style.opacity = sunOp;
+    $('sunEl').style.transform = 'scale(' + (sunSz / 60) + ')';
+
+    /* color grade — cooler when under, warmer when over */
+    var gradeOp = clamp(Math.abs(ev) / 3 * 0.4, 0, 0.4);
+    $('colorGradeEl').style.opacity = gradeOp;
+
+    /* zoom / scale — focal + crop */
+    var zoomFactor = clamp(effFocal / 50, 0.2, 5);
+    $('subjectEl').style.transform = 'translateX(-50%) scale(' + (0.6 + zoomFactor * 0.3) + ')';
+    $('zoomLevel').textContent = zoomFactor.toFixed(1) + 'x';
+
+    /* FOV bar */
+    var fovPct = clamp(mapRange(fov, 10, 120, 100, 5), 5, 100);
+    $('fovBar').style.width = fovPct + '%';
+
+    /* exposure meter needle */
+    var needlePos = clamp(mapRange(ev, -3, 3, 3, 97), 3, 97);
+    $('expNeedle').style.left = needlePos + '%';
+
+    /* DOF indicator */
+    var dofZoneWidth = clamp(mapRange(ap, 1.4, 22, 5, 90), 5, 90);
+    var dofZoneLeft  = clamp(mapRange(focal, 8, 200, 35, 48), 35, 48);
+    $('dofZone').style.width = dofZoneWidth + '%';
+    $('dofZone').style.left  = dofZoneLeft + '%';
+    $('dofBar').style.width   = dofZoneWidth + '%';
+
+    /* noise dots — become red/larger at high ISO */
+    var noiseLevel = clamp(Math.floor(log2range(iso) * 5), 0, 5);
+    var noiseDotEls = [$('n1'), $('n2'), $('n3'), $('n4'), $('n5')];
+    for (var ni = 0; ni < noiseDotEls.length; ni++) {
+      var dot = noiseDotEls[ni];
+      if (ni < noiseLevel) {
+        var intensity = ni / 5;
+        var r = Math.round(lerp(255, 255, intensity));
+        var g = Math.round(lerp(220, 60, intensity));
+        var b = Math.round(lerp(136, 60, intensity));
+        dot.style.background = 'rgb(' + r + ',' + g + ',' + b + ')';
+        dot.style.opacity = '0.85';
+      } else {
+        dot.style.background = '#ffcc88';
+        dot.style.opacity = '0.2';
+      }
+    }
+
+    /* bokeh circles — grow with wider aperture */
+    var bokehBase = clamp((11 - ap) / 3, 0, 3) * 5;
+    var bokehOpacity = ap <= 4 ? 0.7 : ap <= 8 ? 0.5 : 0.25;
+    for (var bi = 1; bi <= 5; bi++) {
+      var bk = $('bk' + bi);
+      var sz = bokehBase * (0.3 + bi * 0.2);
+      bk.style.width  = Math.max(3, sz) + 'px';
+      bk.style.height = Math.max(3, sz) + 'px';
+      bk.style.opacity = bokehOpacity;
+    }
+
+    /* tip — changes based on combination */
+    var tipIdx = Math.floor((iso * 0.3 + ap * 5 + focal * 0.1) / 1000) % tips.length;
+    $('tipText').textContent = tips[tipIdx];
+  }
+
+  /* ── attach listeners via oninput (inline) ── */
+  $('isoSlider').oninput   = render;
+  $('apSlider').oninput    = render;
+  $('focalSlider').oninput = render;
+  $('cropSlider').oninput  = render;
+
+  /* also handle mousedown + mouseup for smoother interaction */
+  function addSliderListeners(id) {
+    var el = $(id);
+    el.onmousedown = render;
+    el.onmouseup   = render;
+    el.ontouchstart = render;
+    el.ontouchend   = render;
+  }
+  addSliderListeners('isoSlider');
+  addSliderListeners('apSlider');
+  addSliderListeners('focalSlider');
+  addSliderListeners('cropSlider');
+
+  /* initial render */
+  render();
+
+})();
+</script>
+</body>
+</html>
